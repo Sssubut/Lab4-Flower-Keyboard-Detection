@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+*.cache
+runs/
+dataset_student/
+student_labels.zip
+
+# Локальные настройки
+.idea/
+
+# Датасеты и фотографии
+dataset/
+dataset_student/
+keyboard_dataset/
+keyboard_images/
+keyboards/
+Keyboards/
+keyboard_auto_labels/
+keyboard_auto_preview/
+practice_images/
+
+# Результаты обучения
+runs/
+runs_keyboard/
+
+# Архивы с исходной разметкой
+keyboard_labels.zip
+
+Ultralytics/

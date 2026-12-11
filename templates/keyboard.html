@@ -1,0 +1,131 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Детектирование клавиатур</title>
+    <style>
+        :root {
+            font-family: system-ui, sans-serif;
+            color: #183229;
+            background: #f3f6f2;
+        }
+        body { margin: 0; }
+        main {
+            max-width: 46rem;
+            margin: 3rem auto;
+            padding: 0 1.25rem 2rem;
+        }
+        h1 { margin-bottom: 1.25rem; }
+        form, .result {
+            padding: 1.25rem;
+            border: 1px solid #d5e0d7;
+            border-radius: .75rem;
+            background: white;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+        }
+        input, select, button {
+            margin: .4rem 0 1rem;
+            font: inherit;
+            max-width: 100%;
+        }
+        button {
+            display: block;
+            padding: .5rem .85rem;
+            border: 0;
+            border-radius: .35rem;
+            background: #215940;
+            color: white;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .6; cursor: wait; }
+        .result { margin-top: 1rem; }
+        img {
+            display: block;
+            height: auto;
+            max-width: 100%;
+            margin-top: 1rem;
+            border-radius: .25rem;
+        }
+        [hidden] { display: none; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Детектирование клавиатур</h1>
+
+    <form>
+        <label for="photo">Фотография в JPG или PNG</label>
+        <input id="photo" type="file"
+               accept="image/jpeg,image/png" required>
+
+        <label for="confidence">Порог уверенности</label>
+        <select id="confidence">
+            <option value="0.25">0,25</option>
+            <option value="0.50">0,50</option>
+        </select>
+
+        <button type="submit">Найти клавиатуры</button>
+    </form>
+
+    <div class="result" hidden>
+        <p id="status" role="status" aria-live="polite"></p>
+        <img id="annotated" alt="Фото с рамками детектора" hidden>
+    </div>
+</main>
+
+<script>
+    const form = document.querySelector('form');
+    const photo = document.querySelector('#photo');
+    const confidence = document.querySelector('#confidence');
+    const status = document.querySelector('#status');
+    const output = document.querySelector('#annotated');
+    const button = form.querySelector('button');
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (!photo.files.length) return;
+
+        status.parentElement.hidden = false;
+        output.hidden = true;
+        button.disabled = true;
+        status.textContent = 'Модель обрабатывает фотографию...';
+
+        try {
+            const response = await fetch(
+                `/detect?confidence=${confidence.value}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/octet-stream'
+                    },
+                    body: photo.files[0]
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || 'Ошибка обработки.');
+            }
+
+            status.textContent = data.count
+                ? `Найдено клавиатур: ${data.count}`
+                : 'Клавиатуры не найдены.';
+
+            output.src = `data:image/jpeg;base64,${data.image}`;
+            output.hidden = false;
+
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
