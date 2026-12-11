@@ -1,8 +1,7 @@
-﻿import argparse
-import base64
-import os
+﻿import os
 from io import BytesIO
 from pathlib import Path
+import base64
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Query
@@ -24,6 +23,10 @@ def create_app(weights):
     @app.get("/")
     def home():
         return FileResponse(ROOT / "templates" / "keyboard.html")
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
 
     @app.post("/detect")
     def detect(
@@ -57,18 +60,17 @@ def create_app(weights):
     return app
 
 
+WEIGHTS = ROOT / "weights" / "keyboard_best.pt"
+
+if not WEIGHTS.exists():
+    raise FileNotFoundError(f"Модель не найдена: {WEIGHTS}")
+
+app = create_app(WEIGHTS)
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--weights",
-        default=str(ROOT / "weights" / "keyboard_best.pt")
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "8001"))
     )
-    args = parser.parse_args()
-
-    weights = Path(args.weights)
-
-    if not weights.exists():
-        raise FileNotFoundError(f"Модель не найдена: {weights}")
-
-    uvicorn.run(create_app(weights), host="127.0.0.1", port=8001)
-
